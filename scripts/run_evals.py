@@ -81,7 +81,7 @@ async def run_evaluation():
                 print(f"   ✅ PASS ({scenario_duration:.2f}s)")
             else:
                 print(f"   ❌ FAIL ({scenario_duration:.2f}s): {', '.join(errors)}")
-                print(f"      ↳ What the AI actually outputted:")
+                print("      ↳ What the AI actually outputted:")
                 if not findings:
                     print("         [Empty Array - The AI found zero issues]")
                 for f in findings:

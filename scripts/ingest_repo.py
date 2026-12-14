@@ -6,7 +6,6 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.services.rag_service import RAGService
-from app.services.github_service import GithubService
 
 async def main():
     repo = input("Enter the repository to ingest (e.g., your-username/ai-powered-pr-reviewer): ").strip()
@@ -14,7 +13,7 @@ async def main():
         print("Invalid repository.")
         return
 
-    print(f"Initializing FastEmbed (this may take a moment to download the model)...")
+    print("Initializing FastEmbed (this may take a moment to download the model)...")
     rag = RAGService()
     
     # In a real scenario, you would clone the repo or use GitHub API to fetch all files.
@@ -30,7 +29,7 @@ async def main():
             await session.execute(text("DELETE FROM code_embeddings WHERE repo = :repo"), {"repo": repo})
             await session.commit()
             
-        print(f"Scanning local directory for .py files...")
+        print("Scanning local directory for .py files...")
         for root, dirs, files in os.walk("app"):
             for file in files:
                 if file.endswith(".py") and not file.startswith("__"):

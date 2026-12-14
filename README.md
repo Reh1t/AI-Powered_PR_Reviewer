@@ -145,6 +145,19 @@ Small instruction-tuned models are trained to be "helpful." When instructed to f
 
 **Possible next step:** Plug in a 70B+ model (Groq/Anthropic) to immediately cure sycophancy and achieve enterprise accuracy.
 
+## Review a diff locally
+
+The agents also run on a plain diff, without the GitHub App, webhook or database:
+
+```bash
+git diff main | python -m app.cli review                 # model from LLM_MODEL_NAME (default llama3.1-parallel)
+git diff main | python -m app.cli review --model qwen2.5-coder
+```
+
+It prints JSON (`model`, `findings`). If the model can't be reached or fails, it exits 1 with the reason and
+prints no result. The webhook path works the same way: a failed model run marks the delivery FAILED and posts
+nothing, rather than an approval.
+
 ## Validation
 
 The application includes deterministic controls around the AI workflow, as well as a rigorous **Automated LLM Evaluation Pipeline**:
@@ -153,6 +166,7 @@ The application includes deterministic controls around the AI workflow, as well 
 - webhook signature validation.
 - Idempotency database locking.
 - Token-bounded RAG thresholding.
+- `pytest tests`: the diff CLI, the output parser and the failure paths, with a fake model (runs in CI).
 
 *Note: Evaluation tests on a local 8B model yielded a 20% accuracy score due to sycophancy, proving the necessity of larger models for broad-domain review.*
 

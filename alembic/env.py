@@ -11,9 +11,9 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from app.models.base import Base
-from app.models.webhook import WebhookEvent
-from app.models.review import PRReview
-from app.models.memory import CodeEmbedding
+from app.models.webhook import WebhookEvent  # noqa: F401 - registers the table with Base.metadata
+from app.models.review import PRReview  # noqa: F401 - registers the table with Base.metadata
+from app.models.memory import CodeEmbedding  # noqa: F401 - registers the table with Base.metadata
 from app.core.config import settings
 
 # this is the Alembic Config object, which provides

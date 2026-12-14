@@ -1,15 +1,15 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import SettingsConfigDict
 
-class Settings(BaseSettings):
+from app.core.llm import LLMSettings
+
+
+class Settings(LLMSettings):
+    """The GitHub App and the database, on top of the model settings."""
+
     github_webhook_secret: str
     github_app_id: str
     github_app_private_key: str
     github_installation_id: str
-    # LLM Configuration
-    llm_api_key: str = "ollama"
-    llm_model_name: str = "llama3.1-parallel"
-    ollama_base_url: str = "http://localhost:11434/v1"
-    
     # Database Configuration
     database_url: str = "postgresql+asyncpg://postgres:password@localhost:5435/pr_reviewer"
     

@@ -1,10 +1,7 @@
-import instructor
 import logging
 import asyncio
-from groq import AsyncGroq
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
-from app.core.config import settings
 from app.schemas.ai_schemas import ReviewResult, ReviewFinding
+from app.services.ai_agents.graph import pr_review_graph
 
 logger = logging.getLogger("ai-reviewer")
 
@@ -26,7 +23,6 @@ CRITICAL INSTRUCTIONS:
 4. Your findings must strictly adhere to the provided JSON schema.
 """
 
-from app.services.ai_agents.graph import pr_review_graph
 
 class AIReviewerService:
     # Enterprise constraint: Groq Free/On-Demand tier has a very low TPM (12,000)
@@ -79,21 +75,14 @@ class AIReviewerService:
             return ReviewResult(findings=[])
 
         logger.info(f"Invoking Multi-Agent LangGraph for batch of {len(batch_files)} files...")
-        try:
-            # Prepare the initial state
-            initial_state = {
-                "files_dict": batch_files,
-                "rag_context": rag_context,
-                "security_findings": [],
-                "performance_findings": [],
-                "style_findings": [],
-                "final_findings": []
-            }
-            
-            # Run the graph
-            final_state = await pr_review_graph.ainvoke(initial_state)
-            
-            return ReviewResult(findings=final_state.get("final_findings", []))
-        except Exception as e:
-            logger.error(f"LangGraph execution failed: {str(e)}")
-            return ReviewResult(findings=[])
+        initial_state = {
+            "files_dict": batch_files,
+            "rag_context": rag_context,
+            "security_findings": [],
+            "performance_findings": [],
+            "style_findings": [],
+            "final_findings": []
+        }
+        # Errors propagate: the caller (CLI or webhook task) reports a failed review, never a clean one.
+        final_state = await pr_review_graph.ainvoke(initial_state)
+        return ReviewResult(findings=final_state.get("final_findings", []))

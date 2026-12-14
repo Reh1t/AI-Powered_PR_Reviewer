@@ -1,11 +1,9 @@
 import logging
-from typing import List, Optional
+from typing import List
 from fastembed import TextEmbedding
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from app.models.memory import CodeEmbedding
 from app.core.database import AsyncSessionLocal
-from sqlalchemy import text
 
 logger = logging.getLogger("rag-service")
 

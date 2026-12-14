@@ -18,5 +18,8 @@ class ReviewFinding(BaseModel):
     agent_category: str = Field(default="Aggregator", description="The agent that identified this issue (e.g., Security, Performance, Style).")
 
 class ReviewResult(BaseModel):
-    has_relevant_issues: bool = Field(..., description="Set to True ONLY if the code diff contains issues that strictly belong to your assigned domain.")
-    findings: List[ReviewFinding] = Field(default_factory=list, description="A list of identified vulnerabilities and architectural flaws. Must be empty if has_relevant_issues is False.")
+    findings: List[ReviewFinding] = Field(default_factory=list, description="A list of identified vulnerabilities and architectural flaws.")
+
+    @property
+    def has_relevant_issues(self) -> bool:
+        return bool(self.findings)

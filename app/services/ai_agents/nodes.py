@@ -4,7 +4,7 @@ from typing import Dict, List
 from openai import AsyncOpenAI
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
-from app.core.config import settings
+from app.core.llm import llm
 from app.schemas.ai_schemas import ReviewFinding, SeverityLevel
 from app.services.ai_agents.state import PRReviewState
 
@@ -12,8 +12,8 @@ logger = logging.getLogger("ai-agents")
 
 # Shared LLM Client using local Ollama (Raw AsyncOpenAI, NO INSTRUCTOR)
 client = AsyncOpenAI(
-    base_url=settings.ollama_base_url,
-    api_key=settings.llm_api_key
+    base_url=llm.ollama_base_url,
+    api_key=llm.llm_api_key
 )
 
 def _parse_markdown_response(text: str) -> List[ReviewFinding]:
@@ -38,22 +38,28 @@ def _parse_markdown_response(text: str) -> List[ReviewFinding]:
             
             # Simple regex extractors
             agent_match = re.search(r"AGENT:\s*(.+)", block, re.IGNORECASE)
-            if agent_match: finding.agent_category = agent_match.group(1).strip()
+            if agent_match:
+                finding.agent_category = agent_match.group(1).strip()
             
             type_match = re.search(r"TYPE:\s*(.+)", block, re.IGNORECASE)
-            if type_match: finding.vulnerability_type = type_match.group(1).strip()
+            if type_match:
+                finding.vulnerability_type = type_match.group(1).strip()
                 
             file_match = re.search(r"FILE:\s*(.+)", block, re.IGNORECASE)
-            if file_match: finding.file_path = file_match.group(1).strip()
+            if file_match:
+                finding.file_path = file_match.group(1).strip()
                 
             line_match = re.search(r"LINE:\s*(\d+)", block, re.IGNORECASE)
-            if line_match: finding.line_number = int(line_match.group(1).strip())
+            if line_match:
+                finding.line_number = int(line_match.group(1).strip())
                 
             reasoning_match = re.search(r"REASONING:\s*(.+?)(?=\n[A-Z]+:|$)", block, re.IGNORECASE | re.DOTALL)
-            if reasoning_match: finding.internal_reasoning = reasoning_match.group(1).strip()
+            if reasoning_match:
+                finding.internal_reasoning = reasoning_match.group(1).strip()
                 
             fix_match = re.search(r"FIX:\s*(.+?)(?=\n[A-Z]+:|$)", block, re.IGNORECASE | re.DOTALL)
-            if fix_match: finding.suggested_fix_comment = fix_match.group(1).strip()
+            if fix_match:
+                finding.suggested_fix_comment = fix_match.group(1).strip()
             
             findings.append(finding)
         except Exception as e:
@@ -84,21 +90,16 @@ ONLY REVIEW THE NEW CODE CHANGES BELOW:
     for file_path, patch in files_dict.items():
         prompt += f"--- NEW FILE DIFF: {file_path} ---\n{patch}\n\n"
 
-    try:
-        response = await client.chat.completions.create(
-            model=settings.llm_model_name,
-            temperature=0.0,
-            messages=[
-                {"role": "system", "content": system_prompt.strip()},
-                {"role": "user", "content": prompt}
-            ]
-        )
-        
-        raw_text = response.choices[0].message.content
-        return _parse_markdown_response(raw_text)
-    except Exception as e:
-        logger.error(f"Agent processing failed: {str(e)}")
-        return []
+    # No catch here: a failed call is retried, then raised. Returning [] would read as "no issues".
+    response = await client.chat.completions.create(
+        model=llm.llm_model_name,
+        temperature=0.0,
+        messages=[
+            {"role": "system", "content": system_prompt.strip()},
+            {"role": "user", "content": prompt}
+        ]
+    )
+    return _parse_markdown_response(response.choices[0].message.content or "")
 
 # -----------------------------------------------------------------
 # FAN-OUT AGENTS
@@ -240,7 +241,7 @@ async def aggregator_agent(state: PRReviewState) -> PRReviewState:
     
     try:
         response = await client.chat.completions.create(
-            model=settings.llm_model_name,
+            model=llm.llm_model_name,
             temperature=0.0,
             messages=[
                 {"role": "system", "content": "You are a code review aggregator. Output a clean, deduplicated list of findings based strictly on the user's provided list using the exact markdown format requested."},

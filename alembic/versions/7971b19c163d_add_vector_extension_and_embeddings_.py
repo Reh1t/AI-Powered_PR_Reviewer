@@ -8,7 +8,7 @@ Create Date: 2026-09-07 18:14:32.494825
 from typing import Sequence, Union
 
 from alembic import op
-import sqlalchemy as sa
+import sqlalchemy as sa  # noqa: F401 - Alembic's migration template
 
 
 # revision identifiers, used by Alembic.
